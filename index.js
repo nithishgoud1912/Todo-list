@@ -4,11 +4,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const todoInput = document.getElementById('todo-input');
   const todosList = document.getElementById('todo-list');
 
-  let todos = JSON.parse(localStorage.getItem('todos')) || [];
+  let todos = [];
+  try {
+    const stored = JSON.parse(localStorage.getItem('todos'));
+    if (Array.isArray(stored)) todos = stored.filter(todo => typeof todo?.title === 'string');
+  } catch {
+    // Keep the app usable when storage is unavailable or corrupt.
+  }
 
   // ---------- Persistence ----------
   function saveTodos() {
-    localStorage.setItem('todos', JSON.stringify(todos));
+    try {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    } catch {
+      // Tasks remain available until this page closes.
+    }
   }
 
   // ---------- UI Rendering ----------
@@ -72,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!todoTitle) return;
 
     const todo = {
-      id: Date.now(),
+      id: todos.reduce((next, item) => Math.max(next, (Number(item.id) || 0) + 1), Date.now()),
       title: todoTitle,
       isCompleted: false
     };
